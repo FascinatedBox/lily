@@ -861,7 +861,6 @@ static void create_main_func(lily_parse_state *parser)
  */
 
 static lily_type *get_type_raw(lily_parse_state *, int);
-static int constant_by_name(const char *);
 static lily_prop_entry *declare_property(lily_parse_state *, uint16_t);
 static void simple_expression(lily_parse_state *);
 static int keyword_by_name(const char *);
@@ -2261,20 +2260,20 @@ static lily_named_sym *find_or_dl_visible_member(lily_parse_state *parser,
    Dispatch functions will never see this. */
 #define ST_FORWARD              0x8
 
-static int constant_by_name(const char *name)
+static int predef_by_name(const char *name)
 {
     int i;
     uint64_t shorthash = shorthash_for_name(name);
 
-    for (i = 0;i < CONST_BAD_ID;i++) {
-        if (constants[i].shorthash == shorthash &&
-            strcmp(constants[i].name, name) == 0)
+    for (i = 0;i < PREDEF_BAD_ID;i++) {
+        if (predefs[i].shorthash == shorthash &&
+            strcmp(predefs[i].name, name) == 0)
             return i;
-        else if (constants[i].shorthash > shorthash)
+        else if (predefs[i].shorthash > shorthash)
             break;
     }
 
-    return CONST_BAD_ID;
+    return PREDEF_BAD_ID;
 }
 
 static void verify_self_access(lily_parse_state *parser, uint16_t flag)
@@ -2376,36 +2375,36 @@ static void push_dir_constant(lily_parse_state *parser)
     push_string(parser, push_dir);
 }
 
-/* This takes an id that corresponds to some id in the table of magic constants.
+/* This takes an id that corresponds to some id in the table of magic predefs.
    From that, it determines that value of the magic constant, and then adds that
    value to the current ast pool. */
-static int expr_word_try_constant(lily_parse_state *parser)
+static int expr_word_try_predef(lily_parse_state *parser)
 {
     lily_lex_state *lex = parser->lex;
-    int const_id = constant_by_name(lex->label);
+    int predef_id = predef_by_name(lex->label);
 
-    if (const_id == CONST_BAD_ID)
+    if (predef_id == PREDEF_BAD_ID)
         return 0;
 
     /* These literal fetching routines are guaranteed to return a literal with
        the given value. */
-    if (const_id == CONST___LINE__)
+    if (predef_id == PREDEF___LINE__)
         push_integer(parser, (int64_t)lex->line_num);
-    else if (const_id == CONST___FILE__)
+    else if (predef_id == PREDEF___FILE__)
         push_string(parser, parser->symtab->active_module->path);
-    else if (const_id == CONST___FUNCTION__)
+    else if (predef_id == PREDEF___FUNCTION__)
         push_string(parser, parser->emit->scope_block->scope_var->name);
-    else if (const_id == CONST___DIR__)
+    else if (predef_id == PREDEF___DIR__)
         push_dir_constant(parser);
-    else if (const_id == CONST_TRUE)
+    else if (predef_id == PREDEF_TRUE)
         lily_es_push_boolean(parser->expr, 1);
-    else if (const_id == CONST_FALSE)
+    else if (predef_id == PREDEF_FALSE)
         lily_es_push_boolean(parser->expr, 0);
-    else if (const_id == CONST_SELF) {
+    else if (predef_id == PREDEF_SELF) {
         verify_self_access(parser, SELF_KEYWORD);
         lily_es_push_self(parser->expr);
     }
-    else if (const_id == CONST_UNIT)
+    else if (predef_id == PREDEF_UNIT)
         push_unit(parser);
 
     return 1;
@@ -2646,7 +2645,7 @@ handle_module:;
             sym = lily_find_symbol(m, lex->label);
         }
     }
-    else if (expr_word_try_constant(parser) ||
+    else if (expr_word_try_predef(parser) ||
              expr_word_try_use_self(parser))
         return;
     else {
@@ -3803,12 +3802,12 @@ static void keyword_while(lily_parse_state *parser)
 
 static int get_val_if_bool_word(const char *label, int64_t *val)
 {
-    int c = constant_by_name(label);
+    int c = predef_by_name(label);
     int result = 1;
 
-    if (c == CONST_TRUE)
+    if (c == PREDEF_TRUE)
         *val = 1;
-    else if (c == CONST_FALSE)
+    else if (c == PREDEF_FALSE)
         *val = 0;
     else
         result = 0;

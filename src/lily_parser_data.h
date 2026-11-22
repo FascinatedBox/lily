@@ -11,7 +11,7 @@ typedef struct {
 typedef void (expr_handler)(lily_parse_state *, uint16_t *);
 typedef void (keyword_handler)(lily_parse_state *);
 
-keyword_entry constants[] =
+keyword_entry predefs[] =
 {
     {"true", 1702195828},
     {"self", 1718379891},
@@ -23,15 +23,15 @@ keyword_entry constants[] =
     {"__function__", 7598807797348065119},
 };
 
-# define CONST_TRUE 0
-# define CONST_SELF 1
-# define CONST_UNIT 2
-# define CONST_FALSE 3
-# define CONST___DIR__ 4
-# define CONST___FILE__ 5
-# define CONST___LINE__ 6
-# define CONST___FUNCTION__ 7
-# define CONST_BAD_ID 8
+# define PREDEF_TRUE 0
+# define PREDEF_SELF 1
+# define PREDEF_UNIT 2
+# define PREDEF_FALSE 3
+# define PREDEF___DIR__ 4
+# define PREDEF___FILE__ 5
+# define PREDEF___LINE__ 6
+# define PREDEF___FUNCTION__ 7
+# define PREDEF_BAD_ID 8
 
 keyword_entry keywords[] =
 {

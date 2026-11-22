@@ -2,8 +2,8 @@
 #
 # src/lily_parser_data.h
 #
-# * constants: The constant table holds names that are immediate values, such as
-#              __file__, true, unit, and so on.
+# * predefs: The predef table holds names that are immediate values, such as
+#            __file__, true, unit, and so on.
 #
 # * keywords: The keyword table holds names that are important keywords, such as
 #             if, for, while, and so on.
@@ -25,7 +25,7 @@ import (finish_file,
 
 script_name = "scripts/parser_data.lily"
 
-var constants = [
+var predefs = [
     "__dir__",
     "__file__",
     "__function__",
@@ -331,7 +331,7 @@ define write_lily_parser_data
     var path = "src/lily_parser_data.h"
     var f = open_file(path)
     var records = [
-        <[constants, "constants", "CONST_"]>,
+        <[predefs, "predefs", "PREDEF_"]>,
         <[keywords,  "keywords",  "KEY_"]>,
     ]
 
