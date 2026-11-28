@@ -2182,7 +2182,8 @@ static uint16_t arith_group_for(lily_emit_state *emit, lily_ast *ast)
     if (left->flags & CLS_IS_BASIC_NUMBER) {
         if (right->flags & CLS_IS_BASIC_NUMBER)
             group = LILY_ID_INTEGER;
-        else if (right->cls_id == LILY_ID_DOUBLE) {
+        else if (right->cls_id == LILY_ID_DOUBLE &&
+                 left->cls_id != LILY_ID_BYTE) {
             promote_to_double(emit, ast->left);
             group = LILY_ID_DOUBLE;
         }

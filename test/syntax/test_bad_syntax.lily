@@ -1206,6 +1206,21 @@ class TestBadSyntax < TestCase
         """\
             var v = 1.0 + 'a'
         """)
+
+        # Ensure the above is transitive.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: Byte + Double.
+
+               |
+             1 | var v = 'a' + 1.0
+               |             ^
+
+                from [test]:1:
+        """,
+        """\
+            var v = 'a' + 1.0
+        """)
     }
 
     public define test_bad_subscript
