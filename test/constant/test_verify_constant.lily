@@ -162,21 +162,102 @@ class TestVerifyConstant < TestCase
         """\
             constant a = (|b: Integer| b + b )
         """)
+    }
 
-        # failure (bad location)
+    public define test_location
+    {
+        var t = Interpreter()
+
+        assert_parse_string(t, """
+            define f {
+                constant a = 10
+
+                define g {
+                    constant b = 20
+
+                    define h {}
+                    var v = (||
+                        constant c = 30
+                        c
+                    )
+
+                    if v() - b != a: { 0/0 }
+                }
+
+                define h {
+                    if 1: {
+                        constant b = 10
+                    }
+
+                    for i in 0...1: {
+                        constant c = 2
+                    }
+                }
+            }
+
+            class Ex {
+                constant a = 10
+                public define g: Integer { return a }
+            }
+        """)
+
+        # Can't do static access by class
 
         assert_parse_fails(t, """\
-            SyntaxError: Cannot declare a constant while inside a block.
+            SyntaxError: Class Example does not have a member named a.
 
                |
-             2 | constant a: Integer = 1
-               | ^
+             5 | var v = Example.a
+               |                 ^
 
-                from [test]:2:
+                from [test]:5:
         """,
         """\
-            if 1: {
-                constant a: Integer = 1
+            class Example {
+                constant ex_a = 10
+            }
+
+            var v = Example.a
+        """)
+
+        # Access by self in a class doesn't work either
+
+        assert_parse_fails(t, """\
+            SyntaxError: Class Example does not have a member named x.
+
+               |
+             5 | var v = self.x
+               |              ^
+
+                from [test]:5:
+        """,
+        """\
+            class Example {
+                constant x = 10
+
+                public define a {
+                    var v = self.x
+                }
+            }
+        """)
+
+        # Should have a name conflict across scopes
+
+        assert_parse_fails(t, """\
+            SyntaxError: a has already been declared.
+
+               |
+             4 | constant a = "1"
+               |          ^
+
+                from [test]:4:
+        """,
+        """\
+            define x {
+                constant a = 10
+                define y {
+                    constant a = "1"
+                }
             }
         """)
     }

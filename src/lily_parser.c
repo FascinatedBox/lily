@@ -657,6 +657,7 @@ static lily_var *new_constant_var(lily_parse_state *parser, const char *name,
     var->function_depth = 1;
     var->reg_spot = 0;
     var->flags = VAR_IS_READONLY;
+    parser->emit->block->var_count++;
     var->next = m->var_chain;
     m->var_chain = var;
 
@@ -1758,6 +1759,9 @@ static void dynaload_constant(lily_parse_state *parser, lily_dyna_state *ds)
 
     lily_type *type = get_type_raw(parser, 0);
     lily_var *var = new_constant_var(parser, dyna_get_name(ds), 0);
+
+    /* The constant isn't stored in the module being executed. */
+    parser->emit->block->var_count--;
 
     /* Constants just push a simple builtin value, so leave the tables alone. */
     var->type = type;
@@ -3868,11 +3872,6 @@ static void parse_one_constant(lily_parse_state *parser)
 static void keyword_constant(lily_parse_state *parser)
 {
     lily_lex_state *lex = parser->lex;
-    lily_block *block = parser->emit->block;
-
-    if (block->block_type != block_file)
-        lily_raise_syn(parser->raiser,
-                "Cannot declare a constant while inside a block.");
 
     lily_next_token(lex);
 
