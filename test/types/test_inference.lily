@@ -215,6 +215,19 @@ class TestInference < TestCase
                 if a == 1: {}
             )
         """)
+
+        assert_parse_string(t, """
+            var v = [1].map(|m| return Some(m))
+            var w = [1].map(|m|
+                if m & 1: {
+                    return Some(m)
+                else:
+                    return None
+                })
+
+            for x in v: { with x as Some(s): { } }
+            for x in w: { with x as Some(s): { } }
+        """)
     }
 
     public define test_solve_generic_varargs

@@ -4845,15 +4845,15 @@ void lily_eval_do_while_condition(lily_emit_state *emit, lily_expr_state *es)
             (uint16_t)-location);
 }
 
-void lily_eval_lambda_exit(lily_emit_state *emit)
+lily_type *lily_eval_lambda_exit(lily_emit_state *emit)
 {
-    if (emit->block->last_exit == lily_u16_pos(emit->code))
-        /* Unreachable, so nothing more to do. */
-        return;
-
     /* Lambdas use the result type as the var type until they're done. If this
        was a define, the result would be the first subtype of this type. */
     lily_type *expect = emit->scope_block->scope_var->type;
+
+    if (emit->block->last_exit == lily_u16_pos(emit->code))
+        /* Unreachable, so nothing more to do. */
+        return expect;
 
     /* It's unset if the parent tree has no inference (and will thus accept
        anythign). '?' occurs when the parent expects a generic that does not
@@ -4863,11 +4863,12 @@ void lily_eval_lambda_exit(lily_emit_state *emit)
         expect == lily_unit_type) {
         lily_u16_write_2(emit->code, o_return_unit, *emit->lex_linenum);
         emit->block->last_exit = lily_u16_pos(emit->code);
-        return;
     }
+    else
+        lily_raise_syn(emit->raiser,
+                "Lambda result should be type '^T', but none given.", expect);
 
-    lily_raise_syn(emit->raiser,
-            "Lambda result should be type '^T', but none given.", expect);
+    return lily_unit_type;
 }
 
 /* This is called by parser to evaluate a lambda's last expression, which will

@@ -3200,10 +3200,10 @@ static void simple_expression(lily_parse_state *parser)
 
 static void parse_block_exit(lily_parse_state *);
 
-/* This runs through the body of a lambda, running any statements inside. The
-   result of this function is the type of the last expression that was run.
-   If the last thing was a block, or did not return a value, then NULL is
-   returned. */
+/* Parse the body of a lambda. Similar to toplevel parsing, except that lambdas
+   implicitly return their final expression (or Unit). Although emitter usually
+   has the lambda's type as the return type, that's not *always* the case. For
+   simplicity, this yields the type of what the lambda is sending back. */
 static lily_type *parse_lambda_body(lily_parse_state *parser)
 {
     lily_lex_state *lex = parser->lex;
@@ -3241,7 +3241,7 @@ static lily_type *parse_lambda_body(lily_parse_state *parser)
             }
         }
         else if (parser->emit->block->block_type == block_lambda) {
-            lily_eval_lambda_exit(parser->emit);
+            result_type = lily_eval_lambda_exit(parser->emit);
             break;
         }
         else
@@ -3345,7 +3345,7 @@ lily_sym *lily_parser_lambda_eval(lily_parse_state *parser,
 
     lily_emit_enter_lambda_block(parser->emit, lambda_var);
 
-    /* Placeholder for the return type (if one is found later). */
+    /* Placeholder for the return type inserted later. */
     lily_tm_add(parser->tm, lily_unit_type);
     lily_next_token(lex);
 
@@ -3358,10 +3358,7 @@ lily_sym *lily_parser_lambda_eval(lily_parse_state *parser,
     lily_es_checkpoint_save(parser->expr);
     root_result = parse_lambda_body(parser);
     lily_es_checkpoint_restore(parser->expr);
-
-    if (root_result)
-        lily_tm_insert(parser->tm, tm_return, root_result);
-
+    lily_tm_insert(parser->tm, tm_return, root_result);
     lambda_var->type = lily_tm_make_call(parser->tm, flags, args_collected + 1);
 
     hide_block_vars(parser);
