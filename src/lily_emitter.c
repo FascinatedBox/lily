@@ -3326,7 +3326,9 @@ static void ensure_valid_key_type(lily_emit_state *emit, lily_ast *ast,
     uint16_t key_id = key_type->cls_id;
 
     if (key_id != LILY_ID_INTEGER &&
-        key_id != LILY_ID_STRING)
+        key_id != LILY_ID_STRING &&
+        key_id != LILY_ID_BYTE &&
+        key_id != LILY_ID_BOOLEAN)
         lily_raise_tree(emit->raiser, ast,
                 "Type '^T' is not a valid key for Hash.", key_type);
 }

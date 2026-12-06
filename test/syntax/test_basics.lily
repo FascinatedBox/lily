@@ -1056,6 +1056,15 @@ class TestBasics < TestCase
     {
         var t = Interpreter()
 
+        # hash basics (all valid key types)
+
+        assert_parse_string(t, """
+            var integers = [1 => 1, 2 => 2, 3 => 3]
+            var strings = ["a" => "a", "b" => "b", "c" => "c"]
+            var bytes = ['a' => 'a', 'b' => 'b', 'c' => 'c']
+            var booleans = [true => true, false => false]
+        """)
+
         # hash basics (assign creates values)
 
         assert_parse_string(t, """

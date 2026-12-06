@@ -979,10 +979,12 @@ static void ensure_valid_type(lily_parse_state *parser, lily_type *type)
 
         /* Parser allows generic keys so that Hash methods work, but also allows
            users to have definitions with generic keys. Emitter will make sure
-           when building a Hash that the key is always one of the first two
+           when building a Hash that the key is always one of the first four
            types mentioned here. */
         if (key_id != LILY_ID_INTEGER &&
             key_id != LILY_ID_STRING &&
+            key_id != LILY_ID_BYTE &&
+            key_id != LILY_ID_BOOLEAN &&
             key_id != LILY_ID_GENERIC)
             lily_raise_syn(parser->raiser, "'^T' is not a valid key for Hash.",
                     key_type);
