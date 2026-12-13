@@ -71,7 +71,8 @@ class TestVerifyInspection < TestCase
         )
         manifest_check(
             t, "_constant",
-            [": Integer", ": String", ": Double", ": Boolean", ": ByteString"],
+            [": Integer", ": String", ": Double", ": Boolean", ": ByteString",
+             ": Byte"],
             C.constant_input_f, C.constant_expected
         )
         manifest_check(
@@ -116,7 +117,8 @@ class TestVerifyInspection < TestCase
         )
         introspect_check(
             t, "_constant",
-            ["= 1", "= \x22abc\x22", "= 1.0", "= true", "= B\x22abc\x22"],
+            ["= 1", "= \x22abc\x22", "= 1.0", "= true", "= B\x22abc\x22",
+             "= 'a'"],
             C.constant_input_f, C.constant_expected
         )
         introspect_check(

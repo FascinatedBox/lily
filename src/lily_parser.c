@@ -5,6 +5,7 @@
 #include "lily.h"
 #include "lily_alloc.h"
 #include "lily_import.h"
+#include "lily_group_check.h"
 #include "lily_library.h"
 #include "lily_opcode.h"
 #include "lily_parser.h"
@@ -1735,6 +1736,14 @@ static void make_boolean_constant(lily_parse_state *parser, lily_var *var,
     var->type = parser->symtab->boolean_class->self_type;
 }
 
+static void make_byte_constant(lily_parse_state *parser, lily_var *var,
+        int val)
+{
+    var->constant_value = (int16_t)val;
+    var->flags |= VAR_INLINE_CONSTANT;
+    var->type = parser->symtab->byte_class->self_type;
+}
+
 #define CAN_INLINE_INTEGER(v_) (v_ >= INT16_MIN && v_ <= INT16_MAX)
 
 static void make_integer_constant(lily_parse_state *parser, lily_var *var,
@@ -1787,6 +1796,10 @@ static void dynaload_constant(lily_parse_state *parser, lily_dyna_state *ds)
         lit = lily_get_string_literal(symtab, &type, lily_as_string_raw(v));
     else if (cls_id == LILY_ID_BOOLEAN) {
         make_boolean_constant(parser, var, lily_as_boolean(v));
+        lit = NULL;
+    }
+    else if (cls_id == LILY_ID_BYTE) {
+        make_byte_constant(parser, var, lily_as_byte(v));
         lit = NULL;
     }
     else if (cls_id == LILY_ID_BYTESTRING) {
@@ -2570,6 +2583,8 @@ static void expr_word_as_constant(lily_parse_state *parser, lily_var *var)
 
     if (cls_id == LILY_ID_INTEGER)
         lily_es_push_integer(parser->expr, var->constant_value);
+    else if (cls_id == LILY_ID_BYTE)
+        lily_es_push_byte(parser->expr, (uint8_t)var->constant_value);
     else
         lily_es_push_boolean(parser->expr, var->constant_value);
 }
@@ -3856,6 +3871,10 @@ static void parse_one_constant(lily_parse_state *parser)
     else if (lex->token == tk_bytestring)
         lit = lily_get_bytestring_literal(parser->symtab, &t, lex->label,
                 lex->string_length);
+    else if (lex->token == tk_byte) {
+        make_byte_constant(parser, var, lex->n.integer_val);
+        return;
+    }
     else {
         /* Silence warnings about uninitialized use. */
         t = NULL;
@@ -6074,13 +6093,7 @@ static void manifest_constant(lily_parse_state *parser)
     lily_next_token(lex);
     var->type = get_type(parser);
 
-    uint16_t cls_id = var->type->cls_id;
-
-    if (cls_id != LILY_ID_DOUBLE &&
-        cls_id != LILY_ID_INTEGER &&
-        cls_id != LILY_ID_STRING &&
-        cls_id != LILY_ID_BOOLEAN &&
-        cls_id != LILY_ID_BYTESTRING)
+    if (G_IS_VALID_CONSTANT_CLS_ID(var->type->cls_id) == 0)
         lily_raise_syn(parser->raiser,
                 "Constants must have a primitive type (this has ^T).",
                 var->type);

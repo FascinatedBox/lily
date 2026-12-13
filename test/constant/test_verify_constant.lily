@@ -36,14 +36,16 @@ class TestVerifyConstant < TestCase
                      string_a = "2",
                      boolean_a = true,
                      boolean_b = false,
-                     bytestring_a = B"asdf"
+                     bytestring_a = B"asdf",
+                     byte_a = 'a'
 
             if double_a != 1.0 ||
                string_a != "2" ||
                boolean_a != true ||
                boolean_b != false ||
                boolean_b ||
-               bytestring_a != B"asdf": {
+               bytestring_a != B"asdf" ||
+               byte_a != 'a': {
                 0/0
             }
         """)

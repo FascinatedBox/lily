@@ -73,10 +73,12 @@ constant two {2}
 constant three {3}
 constant four {4}
 constant five {5}
+constant six {6}
 """
 
 constant constant_expected =
 """\x22\x22\x22\
+11 | constant six: Byte
 10 | constant five: ByteString
 9 | constant four: Boolean
 ### Doc for three
@@ -266,7 +268,7 @@ class Base | 0
 constant direct_sym_input_f =
 """\
 import (BasicEnum, GenericEnum) _enum
-import (one, two, three, four, five) _constant
+import (one, two, three, four, five, six) _constant
 import (v_one, v_two) _var
 import (f, g, h, i, j) _function
 import (Base, GenericClass) _class
