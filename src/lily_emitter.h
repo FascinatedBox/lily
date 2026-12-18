@@ -179,7 +179,7 @@ typedef struct lily_proto_stack_ {
     uint32_t size;
 } lily_proto_stack;
 
-typedef struct {
+typedef struct lily_emit_state_ {
     /* Patches are spots that the block needs to remember for when the block is
        done. They're shared by all blocks, starting from the index of any
        block.
@@ -263,6 +263,7 @@ void lily_eval_for_of(lily_emit_state *, lily_expr_state *, lily_var *,
         lily_var *);
 lily_sym *lily_eval_for_result(lily_emit_state *, lily_ast *);
 void lily_eval_to_loop_var(lily_emit_state *, lily_expr_state *, lily_var *);
+void lily_eval_conexpr(lily_emit_state *, lily_expr_state *);
 void lily_eval_expr(lily_emit_state *, lily_expr_state *);
 lily_type *lily_eval_lambda_result(lily_emit_state *, lily_expr_state *);
 lily_type *lily_eval_lambda_exit(lily_emit_state *);

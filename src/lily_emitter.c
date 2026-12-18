@@ -2179,6 +2179,7 @@ static uint16_t arith_group_for(lily_emit_state *emit, lily_ast *ast)
     lily_type *right = ast->right->result->type;
     uint16_t group = LILY_ID_NONE;
 
+    /* This should sync with conexpr_verify_promote. */
     if (left->flags & CLS_IS_BASIC_NUMBER) {
         if (right->flags & CLS_IS_BASIC_NUMBER)
             group = LILY_ID_INTEGER;
@@ -2796,6 +2797,7 @@ static void eval_unary_op(lily_emit_state *emit, lily_ast *ast)
 
     lily_token op = ast->op;
 
+    /* This should sync with exec_conexpr_unary. */
     if (op == tk_not) {
         if (lhs_id == LILY_ID_BOOLEAN ||
             lhs_id == LILY_ID_INTEGER)

@@ -245,4 +245,6 @@ static const int valid_docblock_table[] = {
     0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0,
 };
 
+# define CONEXPR_OP_OK(x) ((1ULL << x) & 5134719874585920ULL)
+
 #endif

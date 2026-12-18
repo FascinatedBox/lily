@@ -134,26 +134,10 @@ class TestVerifyConstant < TestCase
             constant a
         """)
 
-        # failure (init by another constant)
-
-        assert_parse_fails(t, """\
-            SyntaxError: Constant initialization expects a primitive value (ex: 1 or "abc").
-
-               |
-             2 | constant b = a
-               |              ^
-
-                from [test]:2:
-        """,
-        """\
-            constant a = 10
-            constant b = a
-        """)
-
         # failure (bad value)
 
         assert_parse_fails(t, """\
-            SyntaxError: Constant initialization expects a primitive value (ex: 1 or "abc").
+            SyntaxError: Unexpected token within a constant expression.
 
                |
              1 | constant a = (|b: Integer| b + b )
@@ -261,6 +245,427 @@ class TestVerifyConstant < TestCase
                     constant a = "1"
                 }
             }
+        """)
+    }
+
+    public define test_constant_expr
+    {
+        var t = Interpreter()
+
+        # Binary ops wired correctly?
+
+        assert_parse_string(t, """
+            constant a = (1 + 1) * (4 / 2),
+                     b = ((((3) + 2)))
+            constant c = (1 << 1),
+                     d = (1 & 3),
+                     e = (10 >> 1)
+            constant f = 10.0 - 2.5
+            constant g = 100000 ^ 200000,
+                     h = 4032 | 63,
+                     i = 'a',
+                     j = 'a' + 'a',
+                     k = 'a' + 1
+
+            if a != 4 ||
+                b != 5 ||
+                c != 2 ||
+                d != 1 ||
+                e != 5 ||
+                f != 7.5 ||
+                g != 166880 ||
+                h != 4095 ||
+                i.to_i() != 'a' ||
+                j != ('a' * 2) ||
+                k != 'b': { 0/0 }
+        """)
+
+        # Unary basics too.
+
+        assert_parse_string(t, """
+            constant l = !0,
+                     m = !false,
+                     n = -(10),
+                     o = -(5.5),
+                     p = ~0
+
+            if l != 1 ||
+                m != true ||
+                n != -10 ||
+                o != -5.5 ||
+                p != ~0: { 0/0 }
+        """)
+
+        # Should work through a dynaload.
+
+        assert_parse_string(t, """
+            import math
+
+            constant w = math.pi * 2
+            if w != (math.pi * 2): { 0/0 }
+        """)
+
+        # Make sure { and } can be closing tokens.
+
+        assert_parse_string(t, """
+            constant c1 = 1 {}
+            define fn {
+                constant c2 = 1
+            }
+        """)
+
+        assert_parse_string(t, """
+            define gn {
+                constant x = __function__
+
+                if x != "gn": { 0/0 }
+            }
+            gn()
+        """)
+    }
+
+    public define test_bad_constant_expr
+    {
+        var t = Interpreter()
+
+        # Invalid predefined values (unit, then self)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Expected a valid constant value here.
+
+               |
+             1 | constant a = unit
+               |              ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = unit
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Expected a valid constant value here.
+
+               |
+             2 | public define f { constant a = self }
+               |                                ^
+
+                from [test]:2:
+        """,
+        """\
+            class Example {
+                public define f { constant a = self }
+            }
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Cannot use 'self' outside of a class or enum.
+
+               |
+             1 | constant a = self
+               |              ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = self
+        """)
+
+        # No method calls, even if the result is obvious.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = "a".size()
+               |                 ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = "a".size()
+        """)
+
+        # No typecasts until there's a use case.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = '1'.@(Integer)
+               |                 ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = '1'.@(Integer)
+        """)
+
+        # No typecasts until there's a use case.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = '1'.@(Integer)
+               |                 ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = '1'.@(Integer)
+        """)
+
+        # This could be made to work, if needed.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = "a" ++ "b"
+               |                  ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = "a" ++ "b"
+        """)
+
+        # && and || don't work either, but could.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = 1 && 2
+               |                ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = 1 && 2
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = 1 || 2
+               |                ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = 1 || 2
+        """)
+
+        # What happens if a class is used?
+
+        assert_parse_fails(t, """\
+            SyntaxError: Expected a constant value here.
+
+               |
+             1 | constant a = String,parse_i
+               |              ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = String,parse_i
+        """)
+
+        # Enum is used
+
+        assert_parse_fails(t, """\
+            SyntaxError: Expected a constant value here.
+
+               |
+             1 | constant a = Option.is_some
+               |              ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = Option.is_some
+        """)
+
+        # Can't divide by zero.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Attempt to divide by zero.
+
+               |
+             1 | constant a = 0/0
+               |               ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = 0/0
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Attempt to divide by zero.
+
+               |
+             1 | constant a = 0/0.0
+               |               ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = 0/0.0
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Attempt to divide by zero.
+
+               |
+             1 | constant a = 0%0
+               |               ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = 0%0
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             2 | constant b = a()
+               |               ^
+
+                from [test]:2:
+        """,
+        """\
+            constant a = 1
+            constant b = a()
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Expected a constant value here.
+
+               |
+             1 | constant a = )
+               |              ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = )
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             2 | constant b = a()
+               |               ^
+
+                from [test]:2:""",
+        """\
+            constant a = 1
+            constant b = a()
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unexpected token within a constant expression.
+
+               |
+             1 | constant a = 1 + 1 )
+               |                    ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = 1 + 1 )
+        """)
+    }
+
+    public define test_bad_constant_expr_math
+    {
+        var t = Interpreter()
+
+        # Make sure every class name is printed correctly.
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: Boolean + Integer.
+
+               |
+             1 | constant a = true + 1
+               |                   ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = true + 1
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: Byte * Double.
+
+               |
+             1 | constant a = ' ' * 1.0
+               |                  ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = ' ' * 1.0
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: ByteString * Double.
+
+               |
+             1 | constant a = B" " * 2.5
+               |                   ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = B" " * 2.5
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: Boolean + Double.
+
+               |
+             1 | constant a = true + 1.0
+               |                   ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = true + 1.0
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: String - Integer.
+
+               |
+             1 | constant a = " " - 7
+               |                  ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = " " - 7
+        """)
+
+        assert_parse_fails(t, """\
+            SyntaxError: Invalid operation: !ByteString.
+
+               |
+             1 | constant a = !B"asdf"
+               |              ^
+
+                from [test]:1:
+        """,
+        """\
+            constant a = !B"asdf"
         """)
     }
 }

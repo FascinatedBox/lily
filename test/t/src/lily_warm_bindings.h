@@ -19,6 +19,7 @@ const char *lily_warm_info_table[] = {
     ,"V\0Orange\0=2"
     ,"V\0Red\0=0"
     ,"V\0Yellow\0=1"
+    ,"O\0x\0Integer"
     ,"Z"
 };
 #define LILY_DECLARE_WARM_CALL_TABLE \
@@ -29,5 +30,7 @@ lily_call_entry_func lily_warm_call_table[] = { \
     NULL, \
     NULL, \
     NULL, \
+    lily_warm_constant_x, \
+    lily_v21_plus_required, \
 };
 #endif

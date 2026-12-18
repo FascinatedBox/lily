@@ -4,6 +4,7 @@
 
 #include "lily.h"
 #include "lily_alloc.h"
+#include "lily_conexpr.h"
 #include "lily_import.h"
 #include "lily_group_check.h"
 #include "lily_library.h"
@@ -3818,25 +3819,106 @@ static void keyword_while(lily_parse_state *parser)
     lily_next_token(lex);
 }
 
-static int get_val_if_bool_word(const char *label, int64_t *val)
+static void conexpr_word(lily_parse_state *parser, uint16_t *state)
 {
-    int c = predef_by_name(label);
-    int result = 1;
+    if (*state == ST_WANT_OPERATOR) {
+        *state = (parser->expr->save_depth == 0);
+        return;
+    }
 
-    if (c == PREDEF_TRUE)
-        *val = 1;
-    else if (c == PREDEF_FALSE)
-        *val = 0;
+    lily_lex_state *lex = parser->lex;
+    lily_module *m = parser->symtab->active_module;
+    lily_sym *sym = lily_find_symbol(m, lex->label);
+
+    *state = ST_WANT_OPERATOR;
+
+    if (sym) {
+        if (sym->item_kind == ITEM_MODULE) {
+handle_module:;
+            m = walk_module(parser, (lily_module *)sym);
+            sym = lily_find_symbol(m, lex->label);
+        }
+    }
+    else if (expr_word_try_predef(parser))
+        return;
+
+    if (sym == NULL)
+        sym = (lily_sym *)try_toplevel_dynaload(parser, m, lex->label);
+
+    if (sym) {
+        if (sym->item_kind == ITEM_CONSTANT)
+            expr_word_as_constant(parser, (lily_var *)sym);
+        else if (sym->item_kind == ITEM_MODULE)
+            goto handle_module;
+    }
     else
-        result = 0;
+        lily_raise_syn(parser->raiser, "Expected a constant value here.");
+}
 
-    return result;
+static void conexpr_left_parenth(lily_parse_state *parser, uint16_t *state)
+{
+    if (*state == ST_WANT_OPERATOR)
+        /* Can't do calls within a conexpr. */
+        *state = ST_BAD_TOKEN;
+    else {
+        lily_es_enter_tree(parser->expr, tree_parenth);
+        *state = ST_DEMAND_VALUE;
+    }
+}
+
+static void conexpr_right_parenth(lily_parse_state *parser, uint16_t *state)
+{
+    if (*state == ST_DEMAND_VALUE)
+        lily_raise_syn(parser->raiser, "Expected a constant value here.");
+    else if (parser->expr->save_depth == 0) {
+        *state = ST_BAD_TOKEN;
+        return;
+    }
+
+    lily_es_leave_tree(parser->expr);
+}
+
+static void parse_conexpr(lily_parse_state *parser)
+{
+    lily_lex_state *lex = parser->lex;
+    uint16_t state = ST_DEMAND_VALUE;
+
+    lily_next_token(lex);
+
+    while (1) {
+        lily_token token = lex->token;
+
+        if (token == tk_word)
+            conexpr_word(parser, &state);
+        else if (CONEXPR_OP_OK(token))
+            expr_handlers[token](parser, &state);
+        else if (token == tk_left_parenth)
+            conexpr_left_parenth(parser, &state);
+        else if (token == tk_right_parenth)
+            conexpr_right_parenth(parser, &state);
+        else if (token == tk_eof ||
+                 token == tk_right_curly ||
+                 token == tk_comma ||
+                 token == tk_left_curly ||
+                 token == tk_docblock)
+            state = (state == ST_WANT_OPERATOR &&
+                     parser->expr->save_depth == 0);
+        else
+            state = ST_BAD_TOKEN;
+
+        if (state == ST_DONE)
+            break;
+        else if (state == ST_BAD_TOKEN)
+            lily_raise_syn(parser->raiser,
+                    "Unexpected token within a constant expression.");
+        else
+            lily_next_token(lex);
+    }
 }
 
 static void parse_one_constant(lily_parse_state *parser)
 {
     lily_lex_state *lex = parser->lex;
-    lily_symtab *symtab = parser->symtab;
 
     NEED_IDENT("Expected a name for a constant here.")
 
@@ -3849,38 +3931,37 @@ static void parse_one_constant(lily_parse_state *parser)
         lily_raise_syn(parser->raiser,
                 "An initialization expression is required here.");
 
+    lily_symtab *symtab = parser->symtab;
     lily_literal *lit;
     lily_type *t;
-    int64_t bool_val;
+    lily_conexpr_value cval;
 
-    lily_next_token(lex);
+    lily_es_flush(parser->expr);
+    parse_conexpr(parser);
+    lily_exec_conexpr(parser->emit, parser->expr->root, &cval);
 
-    if (lex->token == tk_integer) {
-        make_integer_constant(parser, var, lex->n.integer_val);
+    if (cval.cls_id == LILY_ID_INTEGER) {
+        make_integer_constant(parser, var, cval.integer);
         return;
     }
-    else if (lex->token == tk_double)
-        lit = lily_get_double_literal(symtab, &t, lex->n.double_val);
-    else if (lex->token == tk_double_quote)
-        lit = lily_get_string_literal(symtab, &t, lex->label);
-    else if (lex->token == tk_word &&
-             get_val_if_bool_word(lex->label, &bool_val)) {
-        make_boolean_constant(parser, var, bool_val);
+    else if (cval.cls_id == LILY_ID_DOUBLE)
+        lit = lily_get_double_literal(symtab, &t, cval.doubleval);
+    else if (cval.cls_id == LILY_ID_STRING) {
+        t = (lily_type *)symtab->string_class;
+        lit = cval.text;
+    }
+    else if (cval.cls_id == LILY_ID_BOOLEAN) {
+        make_boolean_constant(parser, var, cval.integer);
         return;
     }
-    else if (lex->token == tk_bytestring)
-        lit = lily_get_bytestring_literal(parser->symtab, &t, lex->label,
-                lex->string_length);
-    else if (lex->token == tk_byte) {
-        make_byte_constant(parser, var, lex->n.integer_val);
-        return;
+    else if (cval.cls_id == LILY_ID_BYTESTRING) {
+        t = (lily_type *)symtab->bytestring_class;
+        lit = cval.text;
     }
     else {
-        /* Silence warnings about uninitialized use. */
-        t = NULL;
-        lit = NULL;
-        lily_raise_syn(parser->raiser,
-                "Constant initialization expects a primitive value (ex: 1 or \"abc\").");
+        /* The only other type allowed by conexpr is Byte. */
+        make_byte_constant(parser, var, cval.integer);
+        return;
     }
 
     var->type = t;
@@ -3895,7 +3976,6 @@ static void keyword_constant(lily_parse_state *parser)
 
     while (1) {
         parse_one_constant(parser);
-        lily_next_token(lex);
 
         if (lex->token != tk_comma)
             break;

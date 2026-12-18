@@ -622,6 +622,11 @@ void lily_covlib__ec_error_passthru(lily_state *s)
     lily_return_unit(s);
 }
 
+void lily_warm_constant_x(lily_state *s)
+{
+    lily_push_integer(s, 10);
+}
+
 LILY_DECLARE_WARM_CALL_TABLE
 LILY_DECLARE_COOL_CALL_TABLE
 LILY_DECLARE_COVLIB_CALL_TABLE

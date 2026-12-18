@@ -5,3 +5,5 @@ library warm
 enum Color < Integer {
     Red, Yellow, Orange
 }
+
+constant x: Integer

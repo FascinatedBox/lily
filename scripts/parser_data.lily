@@ -131,6 +131,25 @@ var expression_group_data = [
         "tk_not",
     ],
 ]
+var conexpr_tokens = [
+    "tk_bitwise_and",
+    "tk_bitwise_or",
+    "tk_bitwise_xor",
+    "tk_byte",
+    "tk_bytestring",
+    "tk_divide",
+    "tk_double",
+    "tk_double_quote",
+    "tk_integer",
+    "tk_left_shift",
+    "tk_minus",
+    "tk_modulo",
+    "tk_multiply",
+    "tk_not",
+    "tk_plus",
+    "tk_right_shift",
+    "tk_tilde",
+]
 
 define shorthash(name: String): Integer
 {
@@ -326,6 +345,22 @@ define write_docblock_keywords(f: File)
     write_numeric_table(f, out_table)
 }
 
+define write_conexpr_mask(f: File)
+{
+    var total = 0
+
+    for t in conexpr_tokens: {
+        for i, data in token_data: {
+            if data[2] == t: {
+                total |= 1 << i
+                break
+            }
+        }
+    }
+
+    f.write("# define CONEXPR_OP_OK(x) ((1ULL << x) & " ++ total ++ "ULL)\n\n")
+}
+
 define write_lily_parser_data
 {
     var path = "src/lily_parser_data.h"
@@ -350,6 +385,7 @@ define write_lily_parser_data
     write_expression_handlers(f)
     write_keyword_handlers(f)
     write_docblock_keywords(f)
+    write_conexpr_mask(f)
     finish_file(f, path)
 }
 

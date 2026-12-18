@@ -231,4 +231,19 @@ class TestDynaload < TestCase
             }
         """)
     }
+
+    public define test_dyna_module_constant
+    {
+        var t = Interpreter.with_targets(
+            @t_covlib
+        )
+
+        assert_parse_string(t, """
+            import covlib
+
+            constant w = covlib.warm.x
+
+            if w != 10: { 0/0 }
+        """)
+    }
 }
