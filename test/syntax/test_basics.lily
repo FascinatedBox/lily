@@ -1685,6 +1685,23 @@ class TestBasics < TestCase
                 0 / 0
             }
         """)
+
+        # truthiness for Byte
+
+        assert_parse_string(t, """
+            var by_false: Byte = 0
+            var by_true = 'a'
+
+            if by_false: {
+                0/0
+            else:
+            }
+
+            if by_true: {
+            else:
+                0/0
+            }
+        """)
     }
 
     public define test_unary

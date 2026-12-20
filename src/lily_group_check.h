@@ -9,6 +9,7 @@
     ByteString: 5
     Boolean:    6
     Function:   7
+    List        8
 
     The unset id is for vm use only (for implementing optargs). */
 
@@ -28,5 +29,10 @@
     (cls->id == LILY_ID_BOOLEAN || \
      cls->id == LILY_ID_STRING || \
      (cls->flags & CLS_IS_BASIC_NUMBER))
+
+#define G_IS_VALID_CONDITION_CLS_ID(cls_id) \
+    (cls_id <= LILY_ID_BYTE || \
+     cls_id == LILY_ID_BOOLEAN || \
+     cls_id == LILY_ID_LIST)
 
 #endif

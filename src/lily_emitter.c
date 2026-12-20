@@ -1478,11 +1478,7 @@ static void ensure_valid_condition_type(lily_emit_state *emit, lily_ast *ast)
 {
     uint16_t cls_id = ast->result->type->cls_id;
 
-    if (cls_id != LILY_ID_INTEGER &&
-        cls_id != LILY_ID_DOUBLE &&
-        cls_id != LILY_ID_STRING &&
-        cls_id != LILY_ID_LIST &&
-        cls_id != LILY_ID_BOOLEAN)
+    if (G_IS_VALID_CONDITION_CLS_ID(cls_id) == 0)
         lily_raise_tree(emit->raiser, ast,
                 "^T is not a valid condition type.", ast->result->type);
 }
