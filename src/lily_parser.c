@@ -977,17 +977,9 @@ static void ensure_valid_type(lily_parse_state *parser, lily_type *type)
     /* Hack: This exists because Lily does not understand constraints. */
     if (type->cls == parser->symtab->hash_class) {
         lily_type *key_type = type->subtypes[0];
-        uint16_t key_id = key_type->cls_id;
+        lily_class *key_cls = key_type->cls;
 
-        /* Parser allows generic keys so that Hash methods work, but also allows
-           users to have definitions with generic keys. Emitter will make sure
-           when building a Hash that the key is always one of the first four
-           types mentioned here. */
-        if (key_id != LILY_ID_INTEGER &&
-            key_id != LILY_ID_STRING &&
-            key_id != LILY_ID_BYTE &&
-            key_id != LILY_ID_BOOLEAN &&
-            key_id != LILY_ID_GENERIC)
+        if (G_IS_VALID_PARSER_HASH_KEY_CLS(key_cls) == 0)
             lily_raise_syn(parser->raiser, "'^T' is not a valid key for Hash.",
                     key_type);
     }

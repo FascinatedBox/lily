@@ -1063,6 +1063,13 @@ class TestBasics < TestCase
             var strings = ["a" => "a", "b" => "b", "c" => "c"]
             var bytes = ['a' => 'a', 'b' => 'b', 'c' => 'c']
             var booleans = [true => true, false => false]
+
+            enum ValueKeys < Integer {
+                One = 1,
+                Two = 2
+            }
+
+            var variants = [ValueKeys.One => 1, .Two => 2]
         """)
 
         # hash basics (assign creates values)
@@ -1072,9 +1079,12 @@ class TestBasics < TestCase
             v["b"] = "b"
             v["c"] = "c"
 
-            if v != ["a" => "a", "b" => "b", "c" => "c"]: {
-                0 / 0
-            }
+            variants[ValueKeys.One] = 10
+            variants[.Two] = 20
+
+            if v != ["a" => "a", "b" => "b", "c" => "c"] ||
+                variants != [.One => 10, ValueKeys.Two => 20]:
+                { 0/0 }
         """)
 
         # hash basics (literals are right-biased)

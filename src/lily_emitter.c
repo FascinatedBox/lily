@@ -5,6 +5,7 @@
 #include "lily_alloc.h"
 #include "lily_closure.h"
 #include "lily_emitter.h"
+#include "lily_group_check.h"
 #include "lily_opcode.h"
 #include "lily_parser.h"
 
@@ -2539,13 +2540,17 @@ static void eval_assign_sub(lily_emit_state *emit, lily_ast *ast)
         }
     }
 
-    /* The index is usually a literal or a var and therefore has no need for
-       inference. Since fetching inference would be a little annoying and
-       unlikely to be useful, don't bother sending any. */
-    if (index_ast->tree_type != tree_local_var)
-        eval_tree(emit, index_ast, lily_question_type);
-
     lily_type *var_type = var_ast->result->type;
+    lily_type *elem_type = lily_question_type;
+
+    /* Variant shorthand requires inference. The other non-Tuple containers
+       allow CLS_IS_BASIC_NUMBER and Tuple enforces literals, so inference does
+       nothing. */
+    if (var_type->cls_id == LILY_ID_HASH)
+        elem_type = var_type->subtypes[0];
+
+    if (index_ast->tree_type != tree_local_var)
+        eval_tree(emit, index_ast, elem_type);
 
     check_valid_subscript(emit, var_ast, index_ast);
 
@@ -2553,8 +2558,7 @@ static void eval_assign_sub(lily_emit_state *emit, lily_ast *ast)
         lily_raise_tree(emit->raiser, ast,
                 "Subscript assignment on a String is not allowed.");
 
-    lily_type *elem_type = get_subscript_result(emit, var_type,
-            index_ast);
+    elem_type = get_subscript_result(emit, var_type, index_ast);
 
     if (ast->right->tree_type != tree_local_var)
         eval_tree(emit, ast->right, elem_type);
@@ -2746,16 +2750,20 @@ static void eval_subscript(lily_emit_state *emit, lily_ast *ast,
     if (var_ast->tree_type != tree_local_var)
         eval_tree(emit, var_ast, lily_question_type);
 
+    lily_type *var_type = var_ast->result->type;
+    lily_type *elem_type = lily_question_type;
+
+    /* See eval_assign_sub's note about inference. */
+    if (var_type->cls_id == LILY_ID_HASH)
+        elem_type = var_type->subtypes[0];
+
     if (index_ast->tree_type != tree_local_var)
-        eval_tree(emit, index_ast, lily_question_type);
+        eval_tree(emit, index_ast, elem_type);
 
     check_valid_subscript(emit, var_ast, index_ast);
+    elem_type = get_subscript_result(emit, var_type, index_ast);
 
-    lily_type *type_for_result;
-    type_for_result = get_subscript_result(emit, var_ast->result->type,
-            index_ast);
-
-    lily_storage *result = get_storage(emit, type_for_result);
+    lily_storage *result = get_storage(emit, elem_type);
 
     /* Subscripts are assignable if their source is assignable. */
     if ((var_ast->result->flags & SYM_NOT_ASSIGNABLE) == 0)
@@ -3325,12 +3333,9 @@ static void eval_method_virt(lily_emit_state *emit, lily_ast *ast)
 static void ensure_valid_key_type(lily_emit_state *emit, lily_ast *ast,
         lily_type *key_type)
 {
-    uint16_t key_id = key_type->cls_id;
+    lily_class *key_cls = key_type->cls;
 
-    if (key_id != LILY_ID_INTEGER &&
-        key_id != LILY_ID_STRING &&
-        key_id != LILY_ID_BYTE &&
-        key_id != LILY_ID_BOOLEAN)
+    if (G_IS_VALID_HASH_LITERAL_KEY_CLS(key_cls) == 0)
         lily_raise_tree(emit->raiser, ast,
                 "Type '^T' is not a valid key for Hash.", key_type);
 }
@@ -3394,13 +3399,10 @@ static void eval_build_hash(lily_emit_state *emit, lily_ast *ast,
         key_type = expect->subtypes[0];
         value_type = expect->subtypes[1];
 
-        uint16_t cls_id = key_type->cls_id;
-
         /* Parser allows keys to be generic. That's fine, as long as emitter
            doesn't build a Hash that's invalid. To prevent building an invalid
            Hash, require that the key be one of the known valid types. */
-        if (cls_id != LILY_ID_INTEGER &&
-            cls_id != LILY_ID_STRING)
+        if (G_IS_VALID_HASH_LITERAL_KEY_CLS(key_type->cls) == 0)
             key_type = lily_question_type;
     }
     else {
