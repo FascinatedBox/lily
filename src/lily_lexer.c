@@ -1128,7 +1128,8 @@ static void scan_lambda(lily_lex_state *lex, char **source_ch)
         if (*ch == '\n' ||
             (*ch == '#' &&
              *(ch + 1) != '[')) {
-            int length = read_line_for_buffer(lex, &label, i);
+            /* +1 to account for '\n' being inserted after. */
+            int length = read_line_for_buffer(lex, &label, i + 1);
             if (length == 0) {
                 lex->token_start = UINT16_MAX;
                 lily_raise_lex(lex->raiser,

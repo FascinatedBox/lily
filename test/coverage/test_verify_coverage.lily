@@ -962,4 +962,20 @@ SyntaxError: Expected a value (var, literal, lambda, etc.) here.
             0/0
         }
     }
+
+    public define test_lambda_read
+    {
+        var t = Interpreter()
+
+        assert_parse_fails(t, """\
+            SyntaxError: Unterminated lambda (started at line 1).
+                from [test]:5:
+        """,
+        """\
+            var v = (||
+                000000000000000000000000000000
+                0000000000000000000000000
+                000
+        """)
+    }
 }
